@@ -1,72 +1,45 @@
-# Industrial Equipment & UAV Inspection Platform (Power Apps & Power Automate)
+# Sistema de inspecciones y aprobaciones (Power Apps y Power Automate)
 
 [![Power Apps](https://img.shields.io/badge/Power%20Apps-Canvas%20App-742774.svg?logo=powerapps)](https://powerapps.microsoft.com/)
 [![Power Automate](https://img.shields.io/badge/Power%20Automate-Cloud%20Flow-0066FF.svg?logo=powerautomate)](https://flow.microsoft.com/)
-[![Dataverse](https://img.shields.io/badge/Database-Microsoft%20Dataverse-002050.svg)](#-modelo-de-datos-microsoft-dataverse)
-[![PowerFx](https://img.shields.io/badge/Language-PowerFx%20Advanced-black.svg)](#-biblioteca-de-fórmulas-powerfx)
-[![Tests](https://img.shields.io/badge/Tests-4%2F4%20Pytest%20Passed-brightgreen.svg)](#-verificación-y-pruebas-automatizadas)
+[![Dataverse](https://img.shields.io/badge/Database-Microsoft%20Dataverse-002050.svg)](#esquema-en-dataverse)
+[![PowerFx](https://img.shields.io/badge/Language-PowerFx-black.svg)](#lógica-en-powerfx)
+[![Tests](https://img.shields.io/badge/Tests-4%2F4%20Pytest%20Passed-brightgreen.svg)](#pruebas-automatizadas)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Solución empresarial completa construida sobre **Microsoft Power Platform** para la digitalización de inspecciones técnicas de campo, control de integridad de maquinaria pesada, captura de telemetría georreferenciada y flujos automáticos de aprobación con **Power Automate**.
+Diseño técnico sobre Microsoft Power Platform para digitalizar inspecciones de campo de equipos industriales y drones UAV (pensado para controles previos al vuelo y mantenimiento), con esquema de tablas en Dataverse, fórmulas PowerFx, definición JSON de flujo en Power Automate y un simulador web en HTML5/JS para probar la interfaz sin requerir licencia de Microsoft 365.
 
-Diseñado bajo las necesidades de mantenimiento predictivo y certificación de drones y sensores en el **LabIAR (Laboratorio de Inteligencia Artificial y Robótica - UNI)**.
+## Componentes implementados
 
----
-
-## 📌 Contexto y Desafíos de Ingeniería
-
-En plantas de generación eléctrica y operaciones con vehículos aéreos no tripulados (**UAVs**), los protocolos de inspección pre-vuelo y mantenimiento preventivo suelen gestionarse en formularios en papel o planillas aisladas, causando retrasos en el reporte de fallas críticas y cuellos de botella en la aprobación de jefatura.
-
-### Solución Desarrollada:
-1. **Canvas App Multi-Pantalla (Tablet / Field Edition):**
-   - **Dashboard Ejecutivo:** Conteo reactivo de inspecciones, incidentes con fallas críticas y estado de atención.
-   - **Formulario de Inspección de Campo:** Captura automática de coordenadas GPS (`Location.Latitude`, `Location.Longitude`), selección de activo desde Dataverse, checklist dinámico con severidades, evidencia fotográfica y pad de firma digital (`PenInput`).
-   - **Bandeja de Aprobación de Supervisores:** Interfaz con control de acceso por roles para dictaminar si el activo es apto o requiere parada técnica inmediata.
-2. **Flujo de Aprobación en la Nube (Power Automate Cloud Flow):**
-   - Disparo automático ante nuevas inspecciones enviadas.
-   - **Bifurcación de Emergencia:** Alerta inmediata a Microsoft Teams y correo prioritario a la Jefatura si el resultado arroja `Falla Crítica`.
-   - Solicitud de aprobación interactiva (*Adaptive Card*) al Supervisor y actualización de estado en Dataverse.
-3. **Simulador Interactivo HTML5/JS incorporado:**
-   - Permite a reclutadores y evaluadores probar de inmediato la experiencia completa de la aplicación Canvas en cualquier navegador, **sin requerir licencias de pago de Microsoft 365**.
-
----
-
-## 🏛️ Arquitectura de la Solución Power Platform
-
-```
-portafolio/12-powerapps-inspection-workflow/
+```text
+powerapps-inspection-workflow/
 ├── schemas/
-│   └── dataverse_tables.json         # Metadatos DDL de entidades en Microsoft Dataverse
+│   └── dataverse_tables.json         # Tablas y relaciones en Dataverse
 ├── powerfx/
-│   └── formulas.fx                   # Biblioteca maestra de fórmulas PowerFx documentadas
+│   └── formulas.fx                   # Fórmulas PowerFx para pantalla e inserción
 ├── flows/
-│   └── approval_workflow.json        # Definición exportada del Cloud Flow de Power Automate
+│   └── approval_workflow.json        # Definición de Cloud Flow en Power Automate
 ├── interactive-app/
-│   └── index.html                    # Simulador interactivo web de la Canvas App (Firma + GPS + Checklist)
-├── tests/
-│   └── test_powerapps_solution.py    # Suite de pruebas automatizadas con Pytest
-├── .gitignore
-└── README.md
+│   └── index.html                    # Simulador Canvas App en el navegador
+└── tests/
+    └── test_powerapps_solution.py    # Validación automática de esquemas, flujo y simulador
 ```
 
----
+La aplicación se divide en tres vistas: un resumen con conteo de inspecciones y fallas, un formulario de campo (captura GPS `Location.Latitude` / `Location.Longitude`, selección del equipo, checklist con severidades y firma en `PenInput`) y una bandeja de aprobación para supervisores. Al enviarse una inspección, el flujo en Power Automate revisa si hubo alguna falla marcada como crítica para mandar alerta inmediata por Teams y correo; en paralelo envía la solicitud de aprobación y actualiza el estado en Dataverse.
 
-## 🗄️ Modelo de Datos (Microsoft Dataverse)
+## Esquema en Dataverse
 
-El esquema implementado en [`schemas/dataverse_tables.json`](schemas/dataverse_tables.json) normaliza 3 entidades relacionales:
+El archivo [`schemas/dataverse_tables.json`](schemas/dataverse_tables.json) define tres entidades relacionadas:
 
-1. **`iar_asset` (Activos Industriales):** Código de etiqueta (`iar_tag`), nombre, categoría (Turbina, Generador, Dron UAV), ubicación y estado operacional.
-2. **`iar_inspection` (Cabecera de Inspección):** Código de inspección (`INSP-YYYYMMDD-XXXX`), clave foránea al activo, correo del inspector, fecha/hora, coordenadas GPS, resultado global y firma digital codificada en Base64.
-3. **`iar_checklist_item` (Detalle de Verificación):** Ítems individuales con estado (`Pass`, `Warning`, `Fail`), severidad de riesgo y observaciones técnicas.
+1. `iar_asset`: código de equipo (`iar_tag`), nombre, categoría (turbina, generador, dron UAV), ubicación y estado operativo.
+2. `iar_inspection`: código `INSP-YYYYMMDD-XXXX`, referencia al activo, correo del inspector, fecha, coordenadas GPS, resultado calculado y firma codificada en Base64.
+3. `iar_checklist_item`: ítems verificados con estado (`Pass`, `Warning`, `Fail`), severidad y observaciones.
 
----
+## Lógica en PowerFx
 
-## ⚡ Biblioteca de Fórmulas PowerFx
-
-Extracto de la lógica transaccional implementada en [`powerfx/formulas.fx`](powerfx/formulas.fx):
+Extracto de [`powerfx/formulas.fx`](powerfx/formulas.fx) para calcular el resultado global, guardar el registro en Dataverse y disparar el Cloud Flow:
 
 ```powerfx
-// Envío transaccional Patch con evaluación de fallas críticas y disparo de Flow
 With(
     {
         FailCount: CountIf(colActiveChecklist, Status = "Fail"),
@@ -81,7 +54,6 @@ With(
     })
 );
 
-// Inserción en Dataverse
 With(
     {
         NewInspection: Patch(
@@ -100,7 +72,6 @@ With(
             }
         )
     },
-    // Invocar Cloud Flow de Power Automate
     'FlujoAprobacionInspeccion'.Run(
         NewInspection.iar_inspectionid,
         NewInspection.iar_inspection_code,
@@ -112,48 +83,26 @@ With(
 );
 ```
 
----
+## Probar el simulador web
 
-## 📱 Demostración Interactiva en Vivo (Simulador Web)
+Para revisar la interacción sin entorno de Power Apps Studio, abre [`interactive-app/index.html`](interactive-app/index.html) en Chrome, Edge o Firefox. Desde ahí puedes cargar una nueva inspección, simular coordenadas GPS, marcar fallas en el checklist, dibujar la firma en el canvas y revisar cómo cambia el estado en la vista del supervisor.
 
-Para permitir una evaluación inmediata sin necesidad de credenciales de Power Apps Studio, se incluye un simulador HTML5 interactivo de alta fidelidad:
+## Pruebas automatizadas
 
-1. Navegue a la carpeta [`interactive-app/`](interactive-app/).
-2. Abra el archivo [`interactive-app/index.html`](interactive-app/index.html) en cualquier navegador web moderno (Chrome, Edge, Firefox).
-3. Podrá:
-   - Ver el **Dashboard** con métricas en tiempo real.
-   - Completar una **Nueva Inspección**: seleccionar equipo, ver la captura de GPS simulada, marcar criterios en el checklist y **firmar digitalmente en el pad interactivo**.
-   - Presionar **Enviar** para simular la ejecución del flujo y ver la transición de estados en la **Bandeja del Supervisor**.
-
----
-
-## 🧪 Verificación y Pruebas Automatizadas
-
-El proyecto cuenta con validación estricta en Python mediante `pytest`:
+`tests/test_powerapps_solution.py` valida la estructura JSON de Dataverse, los disparadores y ramas del flujo en Power Automate, la presencia de funciones PowerFx clave y los elementos del simulador HTML5:
 
 ```bash
 pytest tests/
 ```
 
-### Resultado de la Ejecución:
 ```text
 tests\test_powerapps_solution.py ....                                    [100%]
 ============================== 4 passed in 0.03s ==============================
 ```
 
-Pruebas verificadas:
-- Validación de integridad de entidades y claves foráneas en el esquema Dataverse.
-- Validación del flujo JSON de Power Automate (disparador, condiciones y ramificaciones).
-- Análisis estático de presencia de funciones PowerFx nativas (`Patch`, `CountIf`, `ForAll`, `Notify`, etc.).
-- Comprobación de componentes del simulador Canvas (Canvas pad, checklist reactivo y despachador).
+## Autor
 
----
+Gustavo Bryan López Cosme - Ingeniería de Sistemas, 9.º ciclo (FIIS UNI, Lima). Integrante de LabIAR UNI.
 
-## 👤 Autor
-
-**Gustavo Bryan López Cosme**  
-- **Rol:** Estudiante de 9no ciclo de Ingeniería de Sistemas — Universidad Nacional de Ingeniería (UNI, Lima, Perú)
-- **Investigador:** LabIAR (Laboratorio de Inteligencia Artificial y Robótica - UNI)
-- **Email:** [glopezc@uni.pe](mailto:glopezc@uni.pe)
-- **GitHub:** [@Gus7Ghost](https://github.com/Gus7Ghost)
-- **LinkedIn:** [Perfil en LinkedIn](https://www.linkedin.com)
+* Correo: [glopezc@uni.pe](mailto:glopezc@uni.pe)
+* GitHub: [@Gus7Ghost](https://github.com/Gus7Ghost)
